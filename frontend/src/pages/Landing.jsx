@@ -6,7 +6,6 @@ import {
   Brain,
   ChartNoAxesCombined,
   CheckCircle2,
-  Menu,
 } from "lucide-react";
 
 export default function Landing() {

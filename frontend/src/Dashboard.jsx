@@ -19,7 +19,9 @@ import {
     Plus,
     LogOut,
     Sparkles,
-    Wand2
+    Wand2,
+    Menu,
+    X
 } from "lucide-react";
 
 import {
@@ -55,6 +57,8 @@ function Dashboard() {
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const today = getTodayDate();
 
@@ -123,17 +127,40 @@ function Dashboard() {
         }
     };
 
+    const filteredTodayHabits = habits.filter((habit) =>
+        habit.name.toLowerCase().includes(searchQuery.trim().toLowerCase()) ||
+        habit.category.toLowerCase().includes(searchQuery.trim().toLowerCase())
+    );
+
     return (
         <div className="dashboard-layout">
 
+            {mobileMenuOpen && (
+                <div
+                    className="sidebar-backdrop"
+                    onClick={() => setMobileMenuOpen(false)}
+                />
+            )}
+
             {/* SIDEBAR */}
 
-            <aside className="dashboard-sidebar">
+            <aside className={`dashboard-sidebar ${mobileMenuOpen ? "open" : ""}`}>
 
-                <Link to="/" className="dashboard-brand">
-                    <span className="dashboard-brand-icon">D</span>
-                    DEV-HABITS
-                </Link>
+                <div className="sidebar-brand-row">
+                    <Link to="/" className="dashboard-brand" onClick={() => setMobileMenuOpen(false)}>
+                        <span className="dashboard-brand-icon">D</span>
+                        DEV-HABITS
+                    </Link>
+
+                    <button
+                        type="button"
+                        className="mobile-close-btn"
+                        onClick={() => setMobileMenuOpen(false)}
+                        aria-label="Close navigation menu"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
 
                 <div className="sidebar-section-title">
                     WORKSPACE
@@ -227,25 +254,40 @@ function Dashboard() {
 
                 <header className="dashboard-topbar">
 
-                    <div className="dashboard-breadcrumb">
-                        Workspace <span>/</span> Dashboard
+                    <div className="topbar-left">
+                        <button
+                            type="button"
+                            className="mobile-menu-btn"
+                            onClick={() => setMobileMenuOpen(true)}
+                            aria-label="Open navigation menu"
+                        >
+                            <Menu size={20} />
+                        </button>
+
+                        <div className="dashboard-breadcrumb">
+                            Workspace <span>/</span> Dashboard
+                        </div>
                     </div>
 
                     <div className="dashboard-top-actions">
 
                         <div className="dashboard-search">
                             <Search size={17} />
-                            <input placeholder="Search anything..." />
+                            <input
+                                placeholder="Search habits..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                            />
                         </div>
 
-                        <button className="notification-button">
+                        <Link to="/ai-coach" className="notification-button" title="Streak Recovery Coach">
                             <Bell size={19} />
                             <span></span>
-                        </button>
+                        </Link>
 
-                        <div className="topbar-avatar">
+                        <Link to="/settings" className="topbar-avatar" title="Account Settings">
                             {user?.name?.charAt(0)?.toUpperCase() || "D"}
-                        </div>
+                        </Link>
 
                     </div>
 
@@ -522,9 +564,16 @@ function Dashboard() {
                                         </Link>
                                     </div>
 
+                                ) : filteredTodayHabits.length === 0 ? (
+
+                                    <div className="empty-dashboard-habits">
+                                        <Target size={25} />
+                                        <p>No habits match "{searchQuery}".</p>
+                                    </div>
+
                                 ) : (
 
-                                    habits.slice(0, 5).map((habit) => {
+                                    filteredTodayHabits.slice(0, 5).map((habit) => {
 
                                         const done =
                                             habit.completedDates?.includes(today);

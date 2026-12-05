@@ -58,7 +58,17 @@ export default function WeeklyOverview() {
 
     const summary = analytics.summary;
     const weeklyData = analytics.weeklyOverview;
+    const heatmap = analytics.heatmap || [];
     const habits = analytics.habits;
+
+    const getHeatmapLevel = (completed, total) => {
+        if (!completed || completed <= 0) return 0;
+        const ratio = total > 0 ? completed / total : 1;
+        if (ratio >= 0.9) return 4;
+        if (ratio >= 0.6) return 3;
+        if (ratio >= 0.3) return 2;
+        return 1;
+    };
 
     return (
         <div className="weekly-page">
@@ -157,6 +167,63 @@ export default function WeeklyOverview() {
                 <div className="weekly-completion">
                     <span>Weekly Completion Rate</span>
                     <strong>{summary.weeklyCompletionRate}%</strong>
+                </div>
+
+            </section>
+
+            <section className="heatmap-card">
+
+                <div className="heatmap-heading">
+                    <div>
+                        <h2>
+                            <CalendarDays size={20} />
+                            90-Day Activity Heatmap
+                        </h2>
+                        <p>Your daily consistency across the past 90 days.</p>
+                    </div>
+
+                    <div className="heatmap-total">
+                        <strong>{summary.heatmapCompletions || 0}</strong>
+                        <span>Total check-ins</span>
+                    </div>
+                </div>
+
+                <div className="heatmap-months">
+                    <span>90 days ago</span>
+                    <span>60 days ago</span>
+                    <span>30 days ago</span>
+                    <span>Today</span>
+                </div>
+
+                <div className="heatmap-grid">
+                    {heatmap.map((day) => (
+                        <div
+                            key={day.date}
+                            className={`heatmap-cell level-${getHeatmapLevel(day.completed, day.total)}`}
+                            title={`${day.date}: ${day.completed} of ${day.total} completed`}
+                        />
+                    ))}
+                </div>
+
+                <div className="heatmap-legend">
+                    <span>Less</span>
+                    <div className="heatmap-cell level-0" />
+                    <div className="heatmap-cell level-1" />
+                    <div className="heatmap-cell level-2" />
+                    <div className="heatmap-cell level-3" />
+                    <div className="heatmap-cell level-4" />
+                    <span>More</span>
+                </div>
+
+                <div className="heatmap-summary">
+                    <div>
+                        <span>Active Days (90d)</span>
+                        <strong>{summary.activeDays || 0} days</strong>
+                    </div>
+                    <div>
+                        <span>90-Day Consistency</span>
+                        <strong>{summary.consistencyRate || 0}%</strong>
+                    </div>
                 </div>
 
             </section>

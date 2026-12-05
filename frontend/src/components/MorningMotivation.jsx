@@ -36,7 +36,35 @@ export default function MorningMotivation() {
     };
 
     useEffect(() => {
-        loadMotivation(false);
+        let ignore = false;
+
+        const initMotivation = async () => {
+            try {
+                const data = await fetchMorningMotivation(false);
+                if (ignore) return;
+                setMotivation(data.motivation);
+                if (typeof data.refreshesRemaining === "number") {
+                    setRefreshesRemaining(data.refreshesRemaining);
+                }
+            } catch (err) {
+                if (!ignore) {
+                    setError(
+                        err.response?.data?.message ||
+                        "Unable to load today's motivation right now."
+                    );
+                }
+            } finally {
+                if (!ignore) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        initMotivation();
+
+        return () => {
+            ignore = true;
+        };
     }, []);
 
     return (

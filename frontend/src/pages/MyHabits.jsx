@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 
 import {
     Plus,
@@ -13,7 +14,8 @@ import {
     Flame,
     X,
     Clock,
-    Sparkles
+    Sparkles,
+    ArrowLeft
 } from "lucide-react";
 
 import API from "../services/api";
@@ -62,32 +64,36 @@ export default function MyHabits() {
 
     const today = getTodayDate();
 
-    // FETCH HABITS FROM BACKEND
-    const fetchHabits = async () => {
-        try {
-            setLoading(true);
-            setError("");
-
-            const response = await API.get("/habits");
-
-            setHabits(response.data.habits);
-
-        } catch (error) {
-            console.error("Fetch Habits Error:", error);
-
-            setError(
-                error.response?.data?.message ||
-                "Unable to load habits. Please try again."
-            );
-
-        } finally {
-            setLoading(false);
-        }
-    };
-
     // LOAD HABITS WHEN PAGE OPENS
     useEffect(() => {
-        fetchHabits();
+        let ignore = false;
+
+        const loadInitialHabits = async () => {
+            try {
+                const response = await API.get("/habits");
+                if (!ignore) {
+                    setHabits(response.data.habits);
+                }
+            } catch (error) {
+                console.error("Fetch Habits Error:", error);
+                if (!ignore) {
+                    setError(
+                        error.response?.data?.message ||
+                        "Unable to load habits. Please try again."
+                    );
+                }
+            } finally {
+                if (!ignore) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        loadInitialHabits();
+
+        return () => {
+            ignore = true;
+        };
     }, []);
 
     // CHECK COMPLETION FOR TODAY
@@ -219,6 +225,20 @@ export default function MyHabits() {
             <header className="habits-header">
 
                 <div>
+                    <Link
+                        to="/dashboard"
+                        style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            color: "#65ddae",
+                            fontSize: "13px",
+                            marginBottom: "10px"
+                        }}
+                    >
+                        <ArrowLeft size={15} />
+                        Back to Dashboard
+                    </Link>
                     <span className="page-eyebrow">
                         YOUR PERSONAL ROUTINE
                     </span>

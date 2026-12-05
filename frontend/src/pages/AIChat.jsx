@@ -57,6 +57,7 @@ export default function AIChat() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const messagesEndRef = useRef(null);
+    const nextIdRef = useRef(1);
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -66,8 +67,9 @@ export default function AIChat() {
         const trimmed = textToSend.trim();
         if (!trimmed || loading) return;
 
+        const userId = nextIdRef.current++;
         const userMsg = {
-            id: `user-${Date.now()}`,
+            id: `user-${userId}`,
             role: "user",
             content: trimmed
         };
@@ -86,8 +88,9 @@ export default function AIChat() {
 
         try {
             const data = await sendHabitChatMessage(trimmed, historyForApi);
+            const aiId = nextIdRef.current++;
             const aiMsg = {
-                id: `ai-${Date.now()}`,
+                id: `ai-${aiId}`,
                 role: "assistant",
                 content: data.reply
             };
