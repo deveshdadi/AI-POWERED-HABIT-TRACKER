@@ -18,7 +18,8 @@ import {
     ArrowUpRight,
     Plus,
     LogOut,
-    Sparkles
+    Sparkles,
+    Wand2
 } from "lucide-react";
 
 import {
@@ -167,10 +168,15 @@ function Dashboard() {
 
                 <nav className="sidebar-navigation">
 
+                    <Link to="/habit-wizard" className="sidebar-link">
+                        <Wand2 size={19} />
+                        Habit Wizard
+                        <span className="sidebar-new">NEW</span>
+                    </Link>
+
                     <a href="#ai-coach" className="sidebar-link">
                         <BrainCircuit size={19} />
                         AI Coach
-                        <span className="sidebar-new">NEW</span>
                     </a>
 
                     <a href="#ai-coach" className="sidebar-link">

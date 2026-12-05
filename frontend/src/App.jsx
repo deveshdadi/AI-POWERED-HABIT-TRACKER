@@ -3,9 +3,10 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import Dashboard from "./Dashboard";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
-import Signup from "./pages/Signup";
+import Signup from "./pages/signup";
 import MyHabits from "./pages/MyHabits";
 import WeeklyOverview from "./pages/WeeklyOverview";
+import HabitWizard from "./pages/HabitWizard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -24,6 +25,8 @@ function App() {
                 <Route path="/habits" element={<MyHabits />} />
 
                 <Route path="/weekly" element={<WeeklyOverview />} />
+
+                <Route path="/habit-wizard" element={<HabitWizard />} />
 
             </Route>
 

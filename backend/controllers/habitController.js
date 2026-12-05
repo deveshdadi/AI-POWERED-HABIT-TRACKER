@@ -18,6 +18,19 @@ const createHabit = async (req, res) => {
             });
         }
 
+        const escapedName = name.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const existingHabit = await Habit.findOne({
+            user: req.user._id,
+            isArchived: false,
+            name: { $regex: new RegExp(`^${escapedName}$`, "i") }
+        });
+
+        if (existingHabit) {
+            return res.status(409).json({
+                message: "A habit with this name already exists."
+            });
+        }
+
         const habit = await Habit.create({
             user: req.user._id,
             name: name.trim(),

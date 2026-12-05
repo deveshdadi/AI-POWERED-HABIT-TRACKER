@@ -37,4 +37,34 @@ const generateAIText = async (prompt) => {
     }
 };
 
-module.exports = { generateAIText };
+const generateAIJSON = async (prompt) => {
+    try {
+        const ai = await getAIClient();
+
+        const response = await ai.models.generateContent({
+            model: "gemini-3.8-flash",
+            contents: prompt,
+            config: {
+                responseMimeType: "application/json"
+            }
+        });
+
+        if (!response.text) {
+            throw new Error("Gemini returned an empty JSON response.");
+        }
+
+        const cleaned = response.text
+            .replace(/^```json\s*/i, "")
+            .replace(/^```\s*/i, "")
+            .replace(/\s*```$/, "")
+            .trim();
+
+        return JSON.parse(cleaned);
+
+    } catch (error) {
+        console.error("Gemini AI JSON Error:", error.message);
+        throw error;
+    }
+};
+
+module.exports = { generateAIText, generateAIJSON };
