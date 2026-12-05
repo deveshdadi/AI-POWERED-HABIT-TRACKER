@@ -1,5 +1,6 @@
 const Habit = require("../models/Habit");
 const { generateAIText } = require("../services/geminiService");
+const { formatDate } = require("../utils/dateUtils");
 
 const generateWeeklyReport = async (req, res) => {
     try {
@@ -15,7 +16,7 @@ const generateWeeklyReport = async (req, res) => {
             });
         }
 
-        // Calculate current week's Monday
+        // Calculate current week's Monday (local time)
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -24,27 +25,30 @@ const generateWeeklyReport = async (req, res) => {
             today.getDate() - ((today.getDay() + 6) % 7)
         );
 
+        const mondayStr = formatDate(monday);
+        const todayStr = formatDate(today);
+        const elapsedDays = Math.min(
+            7,
+            Math.round((today - monday) / 86400000) + 1
+        );
+
         // Calculate weekly statistics
         let weeklyCompleted = 0;
         const habitPerformance = [];
 
         habits.forEach((habit) => {
             const completedThisWeek = habit.completedDates.filter(
-                (date) => {
-                    const completionDate = new Date(`${date}T00:00:00`);
-                    return completionDate >= monday &&
-                        completionDate <= today;
-                }
+                (date) => date >= mondayStr && date <= todayStr
             ).length;
 
-            const elapsedDays = Math.floor(
-                (today - monday) / 86400000
-            ) + 1;
-
+            // Each habit can be logged once per day in completedDates.
+            // For Weekly habits, cap elapsed possible completions at min(target, elapsedDays)
+            // while still passing the full weeklyTarget to Gemini.
+            const target = Math.max(1, habit.target || 1);
             const possibleCompletions =
-                habit.frequency === "Daily"
-                    ? elapsedDays
-                    : Math.ceil(elapsedDays / 7) * habit.target;
+                habit.frequency === "Weekly"
+                    ? Math.min(target, elapsedDays)
+                    : elapsedDays;
 
             weeklyCompleted += completedThisWeek;
 
@@ -52,6 +56,7 @@ const generateWeeklyReport = async (req, res) => {
                 habitName: habit.name,
                 category: habit.category,
                 frequency: habit.frequency,
+                weeklyTarget: habit.frequency === "Weekly" ? target : 7,
                 completedThisWeek,
                 possibleCompletions
             });
@@ -63,13 +68,13 @@ const generateWeeklyReport = async (req, res) => {
         );
 
         const completionRate = totalPossible
-            ? Math.round((weeklyCompleted / totalPossible) * 100)
+            ? Math.min(100, Math.round((weeklyCompleted / totalPossible) * 100))
             : 0;
 
         // Prepare real statistics for Gemini
         const weeklyData = {
-            weekStarting: monday.toISOString().split("T")[0],
-            reportDate: today.toISOString().split("T")[0],
+            weekStarting: mondayStr,
+            reportDate: todayStr,
             totalHabits: habits.length,
             weeklyCompleted,
             completionRate,

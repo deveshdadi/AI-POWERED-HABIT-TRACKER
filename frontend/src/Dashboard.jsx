@@ -31,6 +31,7 @@ import {
 } from "recharts";
 
 import API from "./services/api";
+import AIWeeklyReport from "./components/AIWeeklyReport";
 
 import "./Dashboard.css";
 
@@ -575,11 +576,16 @@ function Dashboard() {
 
                         </div>
 
-                        <button className="ai-coach-button">
-                            Explore AI Coach <ArrowUpRight size={17} />
-                        </button>
+                        <a href="#ai-weekly-report" className="ai-coach-button">
+                            Generate Weekly Report <ArrowUpRight size={17} />
+                        </a>
 
                     </section>
+
+                    <AIWeeklyReport
+                        hasHabits={habits.length > 0}
+                        habitsLoading={loading}
+                    />
 
                     {/* FOOTER */}
 

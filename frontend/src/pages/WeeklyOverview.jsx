@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
     Flame,
     Target,
     Trophy,
     TrendingUp,
     CheckCircle2,
-    CalendarDays
+    CalendarDays,
+    ArrowLeft
 } from "lucide-react";
 
 import {
@@ -19,6 +21,7 @@ import {
 } from "recharts";
 
 import { getHabitAnalytics } from "../services/analyticsService";
+import AIWeeklyReport from "../components/AIWeeklyReport";
 
 import "./WeeklyOverview.css";
 
@@ -62,6 +65,20 @@ export default function WeeklyOverview() {
 
             <header className="weekly-header">
                 <div>
+                    <Link
+                        to="/dashboard"
+                        style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            color: "#65ddae",
+                            fontSize: "13px",
+                            marginBottom: "10px"
+                        }}
+                    >
+                        <ArrowLeft size={15} />
+                        Back to Dashboard
+                    </Link>
                     <span>YOUR PERFORMANCE</span>
                     <h1>Weekly Overview</h1>
                     <p>Track your consistency and celebrate your progress.</p>
@@ -182,6 +199,11 @@ export default function WeeklyOverview() {
                 )}
 
             </section>
+
+            <AIWeeklyReport
+                hasHabits={habits.length > 0}
+                habitsLoading={false}
+            />
 
         </div>
     );
