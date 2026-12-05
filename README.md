@@ -1,5 +1,7 @@
 # 🚀 DEV-HABITS — AI-Powered Habit Tracker
 
+🌐 **Live App:** https://dev-habits.vercel.app/
+
 DEV-HABITS is a full-stack MERN habit-tracking application powered by Google Gemini AI. It helps users build better routines, track daily and weekly habits, monitor consistency, analyse progress and receive personalised AI-powered coaching.
 
 The application combines habit tracking, analytics and intelligent recommendations in one platform.
@@ -252,6 +254,7 @@ All habit and AI endpoints require authentication.
 ### Settings & Profile
 ![Settings](docs/screenshots/settings.png)
 
+---
 
 ## 🔐 Environment Variables & Security
 
@@ -272,18 +275,17 @@ Configure production CORS and database network access carefully.
 
 ## 🌐 Deployment
 
-DEV-HABITS is designed for deployment using:
+**Live Frontend:** https://dev-habits.vercel.app/  
+**Backend API:** Hosted on Render (`NODE_ENV=production`, `CLIENT_URL` configured for CORS, and `HttpOnly` JWT cookies)
 
-| Component | Suggested Platform |
+DEV-HABITS is deployed using:
+
+| Component | Platform |
 |---|---|
 | Frontend | Vercel |
 | Backend | Render |
 | Database | MongoDB Atlas |
 | AI | Google Gemini API |
-
-Deployment requires production environment variables, appropriate CORS configuration, secure cookie settings and a production API URL.
-
-Detailed deployment instructions will be added after the production configuration is verified.
 
 ---
 
