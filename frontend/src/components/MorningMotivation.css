@@ -1,0 +1,152 @@
+.motivation-card {
+    margin-bottom: 24px;
+    padding: 22px 24px;
+    border-radius: 17px;
+    background: linear-gradient(
+        135deg,
+        rgba(34, 83, 64, 0.58) 0%,
+        rgba(20, 44, 36, 0.72) 100%
+    );
+    border: 1px solid rgba(85, 206, 157, 0.25);
+    backdrop-filter: blur(15px);
+}
+
+.motivation-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.motivation-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(232, 200, 137, 0.14);
+    border: 1px solid rgba(232, 200, 137, 0.28);
+    color: #f3d592;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+}
+
+.motivation-refresh-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(85, 206, 157, 0.3);
+    background: rgba(11, 23, 19, 0.45);
+    color: #7ee6bc;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.motivation-refresh-btn:hover:not(:disabled) {
+    background: rgba(66, 201, 154, 0.18);
+    border-color: #55ce9d;
+}
+
+.motivation-refresh-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.motivation-spin {
+    animation: motivation-spin 1s linear infinite;
+}
+
+@keyframes motivation-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.motivation-loading {
+    color: #9cb2a6;
+    font-size: 13px;
+    padding: 6px 0;
+}
+
+.motivation-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 13px;
+    border-radius: 9px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.32);
+    color: #fca5a5;
+    font-size: 12px;
+}
+
+.motivation-error.inline {
+    margin-bottom: 12px;
+}
+
+.motivation-content h3 {
+    margin: 0 0 6px;
+    font-size: 19px;
+    color: #f1f7f3;
+}
+
+.motivation-message {
+    margin: 0 0 16px;
+    color: #cbe0d4;
+    font-size: 14px;
+    line-height: 1.65;
+}
+
+.motivation-action {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    background: rgba(11, 23, 19, 0.55);
+    border: 1px solid rgba(85, 206, 157, 0.22);
+}
+
+.motivation-action svg {
+    color: #55ce9d;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.motivation-action span {
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.3px;
+    color: #65ddae;
+    margin-bottom: 3px;
+}
+
+.motivation-action strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #edf5ef;
+    line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+    .motivation-card {
+        padding: 18px;
+    }
+
+    .motivation-refresh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+}

@@ -15,6 +15,10 @@ const VALID_CATEGORIES = [
     "Other"
 ];
 
+const MOTIVATION_DAILY_LIMIT = 5;
+const MOTIVATION_COOLDOWN_MS = 15000;
+const motivationCache = new Map();
+
 const generateWeeklyReport = async (req, res) => {
     try {
         // Fetch only the logged-in user's active habits
@@ -533,9 +537,153 @@ ${rawMessage}
     }
 };
 
+const getMorningMotivation = async (req, res) => {
+    try {
+        const userId = req.user._id.toString();
+        const forceRefresh = req.query.refresh === "true";
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const todayStr = formatDate(today);
+
+        let userEntry = motivationCache.get(userId);
+        if (!userEntry || userEntry.dateStr !== todayStr) {
+            userEntry = {
+                dateStr: todayStr,
+                count: 0,
+                lastGeneratedAt: 0,
+                lastMotivation: null,
+                previousMessages: []
+            };
+            motivationCache.set(userId, userEntry);
+        }
+
+        // Return cached daily motivation on initial load if already generated today
+        if (!forceRefresh && userEntry.lastMotivation) {
+            return res.status(200).json({
+                success: true,
+                date: todayStr,
+                cached: true,
+                refreshesRemaining: Math.max(0, MOTIVATION_DAILY_LIMIT - userEntry.count),
+                motivation: userEntry.lastMotivation
+            });
+        }
+
+        if (userEntry.count >= MOTIVATION_DAILY_LIMIT) {
+            return res.status(429).json({
+                message: `Daily refresh limit reached (${MOTIVATION_DAILY_LIMIT}/day). Come back tomorrow for a new morning boost!`
+            });
+        }
+
+        const now = Date.now();
+        if (forceRefresh && now - userEntry.lastGeneratedAt < MOTIVATION_COOLDOWN_MS) {
+            const waitSeconds = Math.ceil(
+                (MOTIVATION_COOLDOWN_MS - (now - userEntry.lastGeneratedAt)) / 1000
+            );
+            return res.status(429).json({
+                message: `Please wait ${waitSeconds}s before refreshing your morning motivation.`
+            });
+        }
+
+        const habits = await Habit.find({
+            user: req.user._id,
+            isArchived: false
+        }).select("name category frequency target preferredTime completedDates");
+
+        const pendingToday = [];
+        const completedToday = [];
+        let bestActiveStreak = { name: null, streak: 0 };
+
+        habits.forEach((habit) => {
+            const dates = [...new Set(habit.completedDates || [])];
+            const currentStreak = calculateCurrentStreak(dates);
+            const doneToday = dates.includes(todayStr);
+
+            if (currentStreak > bestActiveStreak.streak) {
+                bestActiveStreak = { name: habit.name, streak: currentStreak };
+            }
+
+            if (doneToday) {
+                completedToday.push(habit.name);
+            } else {
+                pendingToday.push({
+                    name: habit.name,
+                    category: habit.category,
+                    preferredTime: habit.preferredTime || "Anytime",
+                    currentStreak
+                });
+            }
+        });
+
+        const contextSummary = {
+            totalHabits: habits.length,
+            completedTodayCount: completedToday.length,
+            completedToday,
+            pendingToday,
+            bestActiveStreak
+        };
+
+        const avoidList = userEntry.previousMessages.length
+            ? userEntry.previousMessages.join(" | ")
+            : "None yet";
+
+        const prompt = `
+You are a grounded, inspiring daily habit coach.
+Generate a short morning motivation card tailored to the user's real habits and today's progress.
+
+USER'S HABIT CONTEXT:
+${JSON.stringify(contextSummary, null, 2)}
+
+PREVIOUSLY SHOWN MESSAGES TODAY (avoid repeating similar phrasing or angles):
+${avoidList}
+
+Return a JSON object with this exact shape:
+{
+  "greeting": "Short energizing headline (max 7 words)",
+  "message": "2 concise, authentic sentences grounded in their actual habits/streaks — avoid generic clichés",
+  "dailyAction": "1 specific, realistic practical action for today (mention one of their pending habits if available, or starting small if they have 0 habits)"
+}
+`;
+
+        const parsed = await generateAIJSON(prompt);
+
+        const motivation = {
+            greeting: String(parsed?.greeting || "Make Today Count").trim(),
+            message: String(parsed?.message || "").trim(),
+            dailyAction: String(parsed?.dailyAction || "").trim()
+        };
+
+        userEntry.count += 1;
+        userEntry.lastGeneratedAt = Date.now();
+        userEntry.lastMotivation = motivation;
+        if (motivation.message) {
+            userEntry.previousMessages = [
+                ...userEntry.previousMessages.slice(-2),
+                motivation.message
+            ];
+        }
+
+        res.status(200).json({
+            success: true,
+            date: todayStr,
+            cached: false,
+            refreshesRemaining: Math.max(0, MOTIVATION_DAILY_LIMIT - userEntry.count),
+            motivation
+        });
+
+    } catch (error) {
+        console.error("Morning Motivation AI Error:", error);
+
+        res.status(500).json({
+            message: "Failed to generate morning motivation."
+        });
+    }
+};
+
 module.exports = {
     generateWeeklyReport,
     generateHabitSuggestions,
     getStreakRecoveryPlan,
-    chatWithHabitCoach
+    chatWithHabitCoach,
+    getMorningMotivation
 };

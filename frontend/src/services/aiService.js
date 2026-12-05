@@ -20,3 +20,9 @@ export const sendHabitChatMessage = async (message, history = []) => {
     return response.data;
 };
 
+export const fetchMorningMotivation = async (refresh = false) => {
+    const query = refresh ? "?refresh=true" : "";
+    const response = await API.get(`/habits/ai/motivation${query}`);
+    return response.data;
+};
+

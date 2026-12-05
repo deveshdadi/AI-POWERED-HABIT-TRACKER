@@ -33,6 +33,7 @@ import {
 
 import API from "./services/api";
 import AIWeeklyReport from "./components/AIWeeklyReport";
+import MorningMotivation from "./components/MorningMotivation";
 
 import "./Dashboard.css";
 
@@ -290,6 +291,10 @@ function Dashboard() {
                             {error}
                         </div>
                     )}
+
+                    {/* MORNING MOTIVATION */}
+
+                    <MorningMotivation />
 
                     {/* STATISTICS */}
 
