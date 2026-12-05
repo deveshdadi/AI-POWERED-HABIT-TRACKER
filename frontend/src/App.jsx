@@ -7,6 +7,7 @@ import Signup from "./pages/signup";
 import MyHabits from "./pages/MyHabits";
 import WeeklyOverview from "./pages/WeeklyOverview";
 import HabitWizard from "./pages/HabitWizard";
+import StreakRecovery from "./pages/StreakRecovery";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -27,6 +28,8 @@ function App() {
                 <Route path="/weekly" element={<WeeklyOverview />} />
 
                 <Route path="/habit-wizard" element={<HabitWizard />} />
+
+                <Route path="/ai-coach" element={<StreakRecovery />} />
 
             </Route>
 

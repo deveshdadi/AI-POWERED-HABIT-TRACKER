@@ -1,6 +1,10 @@
 const Habit = require("../models/Habit");
 const { generateAIText, generateAIJSON } = require("../services/geminiService");
-const { formatDate } = require("../utils/dateUtils");
+const {
+    formatDate,
+    calculateCurrentStreak,
+    calculateLongestStreak
+} = require("../utils/dateUtils");
 
 const VALID_CATEGORIES = [
     "Health",
@@ -267,7 +271,164 @@ Rules:
     }
 };
 
+const getStreakRecoveryPlan = async (req, res) => {
+    try {
+        const habits = await Habit.find({
+            user: req.user._id,
+            isArchived: false
+        });
+
+        if (habits.length === 0) {
+            return res.status(200).json({
+                success: true,
+                status: "no_habits",
+                interruptedHabits: [],
+                recoveryPlan: null,
+                message: "Create some habits first so your Streak Recovery Coach can support you."
+            });
+        }
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const fourteenDaysAgo = new Date(today);
+        fourteenDaysAgo.setDate(today.getDate() - 13);
+        const fourteenDaysAgoStr = formatDate(fourteenDaysAgo);
+        const todayStr = formatDate(today);
+
+        const interruptedHabits = [];
+
+        habits.forEach((habit) => {
+            const dates = [...new Set(habit.completedDates || [])].sort();
+            const currentStreak = calculateCurrentStreak(dates);
+            const longestStreak = calculateLongestStreak(dates);
+
+            const createdDate = new Date(habit.createdAt || today);
+            createdDate.setHours(0, 0, 0, 0);
+            const daysSinceCreated = Math.max(
+                0,
+                Math.round((today - createdDate) / 86400000)
+            );
+
+            const lastCompletedDate = dates.length > 0 ? dates[dates.length - 1] : null;
+            let daysSinceLastCompletion = null;
+
+            if (lastCompletedDate) {
+                const lastDateObj = new Date(`${lastCompletedDate}T00:00:00`);
+                daysSinceLastCompletion = Math.max(
+                    0,
+                    Math.round((today - lastDateObj) / 86400000)
+                );
+            }
+
+            const recent14DaysCompletions = dates.filter(
+                (d) => d >= fourteenDaysAgoStr && d <= todayStr
+            ).length;
+
+            // Interrupted if user had a streak that dropped to 0, or stalled >= 2 days after creation
+            const hasBrokenStreak = longestStreak > 0 && currentStreak === 0;
+            const hasStalled = dates.length === 0 && daysSinceCreated >= 2;
+
+            if (hasBrokenStreak || hasStalled) {
+                interruptedHabits.push({
+                    habitId: habit._id,
+                    name: habit.name,
+                    category: habit.category,
+                    frequency: habit.frequency,
+                    target: habit.target,
+                    preferredTime: habit.preferredTime || "Anytime",
+                    currentStreak,
+                    longestStreak,
+                    totalCompletions: dates.length,
+                    lastCompletedDate,
+                    daysSinceLastCompletion,
+                    recent14DaysCompletions,
+                    status: hasBrokenStreak ? "broken_streak" : "needs_restart"
+                });
+            }
+        });
+
+        if (interruptedHabits.length === 0) {
+            return res.status(200).json({
+                success: true,
+                status: "all_on_track",
+                interruptedHabits: [],
+                recoveryPlan: null,
+                message: "Great job! None of your active habits have broken streaks right now."
+            });
+        }
+
+        const prompt = `
+You are an empathetic, encouraging habit recovery coach.
+A user has missed some habit check-ins and wants a gentle, practical way to restart.
+
+TONE RULES:
+- Be warm, supportive, and realistic.
+- NEVER use guilt-inducing, shaming, or harsh language.
+- Celebrate their previous streaks and past completions as proof they can do it again.
+- Recommend smaller, low-friction starter goals when a habit feels too hard to restart.
+- Use ONLY the supplied habit statistics; never invent completion dates or records.
+
+HABITS NEEDING RECOVERY:
+${JSON.stringify(interruptedHabits, null, 2)}
+
+Return a JSON object with this exact shape:
+{
+  "encouragement": "2-3 warm, supportive sentences acknowledging past progress without guilt",
+  "overallStrategy": "2-3 practical sentences explaining how to restart sustainably this week",
+  "habitPlans": [
+    {
+      "habitName": "Exact habit name from the supplied list",
+      "feedback": "1-2 encouraging sentences referencing their real history (e.g. longestStreak or totalCompletions)",
+      "smallerGoal": "A smaller, easier starter target to rebuild momentum (e.g. 5 minutes instead of 30)",
+      "restartSteps": [
+        "Concrete step 1",
+        "Concrete step 2"
+      ],
+      "suggestedSchedule": "Realistic timing or cue tip based on preferredTime"
+    }
+  ],
+  "closingBoost": "1 uplifting closing sentence"
+}
+`;
+
+        const parsed = await generateAIJSON(prompt);
+
+        const recoveryPlan = {
+            encouragement: String(parsed?.encouragement || "").trim(),
+            overallStrategy: String(parsed?.overallStrategy || "").trim(),
+            habitPlans: Array.isArray(parsed?.habitPlans)
+                ? parsed.habitPlans.map((plan) => ({
+                    habitName: String(plan?.habitName || "").trim(),
+                    feedback: String(plan?.feedback || "").trim(),
+                    smallerGoal: String(plan?.smallerGoal || "").trim(),
+                    restartSteps: Array.isArray(plan?.restartSteps)
+                        ? plan.restartSteps.map((s) => String(s).trim()).filter(Boolean)
+                        : [],
+                    suggestedSchedule: String(plan?.suggestedSchedule || "").trim()
+                }))
+                : [],
+            closingBoost: String(parsed?.closingBoost || "").trim()
+        };
+
+        res.status(200).json({
+            success: true,
+            status: "recovery_needed",
+            interruptedHabits,
+            recoveryPlan
+        });
+
+    } catch (error) {
+        console.error("Streak Recovery AI Error:", error);
+
+        res.status(500).json({
+            message: "Failed to generate streak recovery plan."
+        });
+    }
+};
+
 module.exports = {
     generateWeeklyReport,
-    generateHabitSuggestions
+    generateHabitSuggestions,
+    getStreakRecoveryPlan
 };

@@ -10,3 +10,8 @@ export const fetchHabitSuggestions = async (answers) => {
     return response.data;
 };
 
+export const fetchStreakRecoveryPlan = async () => {
+    const response = await API.get("/habits/ai/streak-recovery");
+    return response.data;
+};
+

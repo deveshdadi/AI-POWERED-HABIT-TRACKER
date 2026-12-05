@@ -18,7 +18,8 @@ const {
 
 const {
     generateWeeklyReport,
-    generateHabitSuggestions
+    generateHabitSuggestions,
+    getStreakRecoveryPlan
 } = require("../controllers/aiController");
 
 // All habit routes require authentication
@@ -30,6 +31,7 @@ router.get("/analytics", getHabitAnalytics);
 // AI Features
 router.get("/ai/weekly-report", generateWeeklyReport);
 router.post("/ai/suggestions", generateHabitSuggestions);
+router.get("/ai/streak-recovery", getStreakRecoveryPlan);
 
 // Habit CRUD
 router.post("/", createHabit);

@@ -174,10 +174,10 @@ function Dashboard() {
                         <span className="sidebar-new">NEW</span>
                     </Link>
 
-                    <a href="#ai-coach" className="sidebar-link">
+                    <Link to="/ai-coach" className="sidebar-link">
                         <BrainCircuit size={19} />
-                        AI Coach
-                    </a>
+                        Streak Recovery
+                    </Link>
 
                     <a href="#ai-coach" className="sidebar-link">
                         <MessageCircle size={19} />
