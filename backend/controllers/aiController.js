@@ -427,8 +427,115 @@ Return a JSON object with this exact shape:
     }
 };
 
+const chatWithHabitCoach = async (req, res) => {
+    try {
+        const rawMessage = String(req.body?.message || "").trim();
+
+        if (!rawMessage) {
+            return res.status(400).json({
+                message: "Please enter a message for your AI habit coach."
+            });
+        }
+
+        if (rawMessage.length > 1000) {
+            return res.status(400).json({
+                message: "Message is too long. Please keep it under 1000 characters."
+            });
+        }
+
+        const rawHistory = Array.isArray(req.body?.history) ? req.body.history : [];
+        const safeHistory = rawHistory
+            .slice(-8)
+            .filter(
+                (entry) =>
+                    entry &&
+                    (entry.role === "user" || entry.role === "assistant") &&
+                    typeof entry.content === "string" &&
+                    entry.content.trim()
+            )
+            .map((entry) => ({
+                role: entry.role === "user" ? "User" : "Coach",
+                content: entry.content.trim().slice(0, 1000)
+            }));
+
+        // Fetch only the authenticated user's non-archived habits (no PII sent to AI)
+        const habits = await Habit.find({
+            user: req.user._id,
+            isArchived: false
+        }).select("name category frequency target preferredTime completedDates");
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const todayStr = formatDate(today);
+
+        const sevenDaysAgo = new Date(today);
+        sevenDaysAgo.setDate(today.getDate() - 6);
+        const sevenDaysAgoStr = formatDate(sevenDaysAgo);
+
+        const habitContext = habits.map((habit) => {
+            const dates = [...new Set(habit.completedDates || [])];
+            const completedLast7Days = dates.filter(
+                (d) => d >= sevenDaysAgoStr && d <= todayStr
+            ).length;
+
+            return {
+                name: habit.name,
+                category: habit.category,
+                frequency: habit.frequency,
+                target: habit.target,
+                preferredTime: habit.preferredTime || "Anytime",
+                currentStreak: calculateCurrentStreak(dates),
+                longestStreak: calculateLongestStreak(dates),
+                totalCompletions: dates.length,
+                completedLast7Days,
+                completedToday: dates.includes(todayStr)
+            };
+        });
+
+        const historyBlock = safeHistory.length
+            ? safeHistory.map((item) => `${item.role}: ${item.content}`).join("\n")
+            : "No prior messages in this session.";
+
+        const prompt = `
+You are DEV-HABITS Coach, a practical, supportive AI habit analyst.
+Answer the user's question using ONLY the habit statistics supplied below.
+
+RULES:
+- Do not invent habit records, dates, or numbers that are not in the data.
+- Keep advice grounded, actionable, and encouraging.
+- If the user has 0 habits yet, acknowledge that clearly and offer practical guidance on starting small.
+- Format your reply cleanly with short paragraphs or concise bullet points.
+
+TODAY'S DATE: ${todayStr}
+USER'S HABIT DATA (no personal identifiers):
+${habitContext.length ? JSON.stringify(habitContext, null, 2) : "No active habits yet."}
+
+RECENT CONVERSATION:
+${historyBlock}
+
+USER'S NEW QUESTION:
+${rawMessage}
+`;
+
+        const reply = await generateAIText(prompt);
+
+        res.status(200).json({
+            success: true,
+            reply
+        });
+
+    } catch (error) {
+        console.error("AI Habit Chat Error:", error);
+
+        res.status(500).json({
+            message: "Failed to get a response from AI Habit Coach."
+        });
+    }
+};
+
 module.exports = {
     generateWeeklyReport,
     generateHabitSuggestions,
-    getStreakRecoveryPlan
+    getStreakRecoveryPlan,
+    chatWithHabitCoach
 };

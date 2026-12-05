@@ -15,3 +15,8 @@ export const fetchStreakRecoveryPlan = async () => {
     return response.data;
 };
 
+export const sendHabitChatMessage = async (message, history = []) => {
+    const response = await API.post("/habits/ai/chat", { message, history });
+    return response.data;
+};
+

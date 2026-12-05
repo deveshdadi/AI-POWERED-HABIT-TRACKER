@@ -179,10 +179,10 @@ function Dashboard() {
                         Streak Recovery
                     </Link>
 
-                    <a href="#ai-coach" className="sidebar-link">
+                    <Link to="/ai-chat" className="sidebar-link">
                         <MessageCircle size={19} />
                         AI Chat
-                    </a>
+                    </Link>
 
                 </nav>
 
