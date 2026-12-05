@@ -9,6 +9,7 @@ import WeeklyOverview from "./pages/WeeklyOverview";
 import HabitWizard from "./pages/HabitWizard";
 import StreakRecovery from "./pages/StreakRecovery";
 import AIChat from "./pages/AIChat";
+import Settings from "./pages/Settings";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -33,6 +34,8 @@ function App() {
                 <Route path="/ai-coach" element={<StreakRecovery />} />
 
                 <Route path="/ai-chat" element={<AIChat />} />
+
+                <Route path="/settings" element={<Settings />} />
 
             </Route>
 

@@ -189,10 +189,10 @@ function Dashboard() {
 
                 <div className="sidebar-bottom">
 
-                    <a href="#settings" className="sidebar-link">
+                    <Link to="/settings" className="sidebar-link">
                         <Settings size={19} />
                         Settings
-                    </a>
+                    </Link>
 
                     <button
                         className="sidebar-link logout-button"

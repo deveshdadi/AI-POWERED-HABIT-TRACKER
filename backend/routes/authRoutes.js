@@ -6,6 +6,8 @@ const {
     registerUser,
     loginUser,
     getMe,
+    updateProfile,
+    changePassword,
     logoutUser
 } = require("../controllers/authController");
 
@@ -19,6 +21,10 @@ router.post("/login", loginUser);
 
 // Get logged-in user
 router.get("/me", protect, getMe);
+
+// Update profile & password
+router.patch("/profile", protect, updateProfile);
+router.patch("/password", protect, changePassword);
 
 // Logout
 router.post("/logout", logoutUser);

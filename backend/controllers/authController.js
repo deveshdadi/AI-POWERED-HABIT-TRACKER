@@ -145,10 +145,124 @@ const getMe = async (req, res) => {
         user: {
             id: req.user._id,
             name: req.user.name,
-            email: req.user.email
+            email: req.user.email,
+            createdAt: req.user.createdAt
         }
     });
 };
+
+// UPDATE PROFILE (NAME / EMAIL)
+const updateProfile = async (req, res) => {
+    try {
+        const name = String(req.body?.name || "").trim();
+        const email = String(req.body?.email || "").trim().toLowerCase();
+
+        if (!name) {
+            return res.status(400).json({
+                message: "Full name is required."
+            });
+        }
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            return res.status(400).json({
+                message: "Please provide a valid email address."
+            });
+        }
+
+        const existingUser = await User.findOne({
+            email,
+            _id: { $ne: req.user._id }
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: "That email is already registered to another account."
+            });
+        }
+
+        const updatedUser = await User.findByIdAndUpdate(
+            req.user._id,
+            { name, email },
+            { new: true, runValidators: true }
+        ).select("-password");
+
+        if (!updatedUser) {
+            return res.status(404).json({
+                message: "User not found."
+            });
+        }
+
+        res.status(200).json({
+            message: "Profile updated successfully!",
+            user: {
+                id: updatedUser._id,
+                name: updatedUser.name,
+                email: updatedUser.email,
+                createdAt: updatedUser.createdAt
+            }
+        });
+    } catch (error) {
+        console.error("Update Profile Error:", error);
+
+        res.status(500).json({
+            message: "Failed to update profile."
+        });
+    }
+};
+
+// CHANGE PASSWORD
+const changePassword = async (req, res) => {
+    try {
+        const currentPassword = String(req.body?.currentPassword || "");
+        const newPassword = String(req.body?.newPassword || "");
+
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                message: "Please provide both current and new password."
+            });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                message: "New password must contain at least 8 characters."
+            });
+        }
+
+        if (currentPassword === newPassword) {
+            return res.status(400).json({
+                message: "New password must be different from your current password."
+            });
+        }
+
+        const user = await User.findById(req.user._id);
+        if (!user) {
+            return res.status(404).json({
+                message: "User not found."
+            });
+        }
+
+        const isMatch = await bcrypt.compare(currentPassword, user.password);
+        if (!isMatch) {
+            return res.status(401).json({
+                message: "Current password is incorrect."
+            });
+        }
+
+        user.password = await bcrypt.hash(newPassword, 12);
+        await user.save();
+
+        res.status(200).json({
+            message: "Password changed successfully!"
+        });
+    } catch (error) {
+        console.error("Change Password Error:", error);
+
+        res.status(500).json({
+            message: "Failed to change password."
+        });
+    }
+};
+
 // LOGOUT USER
 const logoutUser = (req, res) => {
     res.cookie("token", "", {
@@ -166,5 +280,7 @@ module.exports = {
     registerUser,
     loginUser,
     getMe,
+    updateProfile,
+    changePassword,
     logoutUser
 };
